@@ -7,7 +7,7 @@ import { PricesModule } from './prices/prices.module';
 @Module({
   imports: [
     ProductsModule,
-    MongooseModule.forRoot('mongodb://localhost:27017/dbConejitoCommerce'),
+    MongooseModule.forRoot(process.env.MONGODB_URI),
     CategoriesModule,
     PricesModule,
   ],
