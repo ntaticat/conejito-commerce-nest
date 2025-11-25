@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ProductsModule } from './products/products.module';
-import { PricesModule } from './prices/prices.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { InventoryModule } from './infrastructure/inventory/inventory.module';
 
 @Module({
   imports: [
@@ -30,8 +29,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
       },
       inject: [ConfigService],
     }),
-    PricesModule,
-    ProductsModule,
+    InventoryModule,
   ],
 })
 export class AppModule {}
