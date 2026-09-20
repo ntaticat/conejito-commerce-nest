@@ -15,5 +15,23 @@ services:
       timeout: 5s
       retries: 5
 
+  # Adapter de Socket.IO (ver realtime/redis-io.adapter.ts): permite que el
+  # pub/sub de eventos entre conexiones WebSocket funcione aunque el backend
+  # corra en más de una instancia.
+  redis:
+    image: redis:7-alpine
+    container_name: conejitocommerce_redis
+    restart: always
+    ports:
+      - 6379:6379
+    volumes:
+      - conejitocommerce_redis_volume:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
 volumes:
   conejitocommerce_volume:
+  conejitocommerce_redis_volume:

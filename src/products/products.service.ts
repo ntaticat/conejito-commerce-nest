@@ -1,36 +1,76 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { AuthTokenPayload } from '../auth/auth-token-payload';
+import { assertCompanyMembership } from '../auth/company-access';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
-import { Product } from './entities/product.entity';
+import { Product, ProductDocument } from './entities/product.entity';
+import { buildCompanyScopeFilter } from '../common/company-scope-filter';
 
 @Injectable()
 export class ProductsService {
   constructor(
-    @InjectModel(Product.name) private readonly productModel: Model<Product>,
+    @InjectModel(Product.name)
+    private readonly productModel: Model<ProductDocument>,
   ) {}
 
-  async create(createProductDto: CreateProductDto) {
-    const product = await this.productModel.create(createProductDto);
+  // El cliente empuja (push) productos locales ya creados/editados, siempre
+  // con el mismo id: upsert para que un reintento de sync no falle por
+  // duplicado ni pise datos con un create "en blanco".
+  async create(createProductDto: CreateProductDto, user: AuthTokenPayload) {
+    assertCompanyMembership(user, createProductDto.companyId);
 
+    const { id, updated_at, ...data } = createProductDto;
+    return this.productModel
+      .findByIdAndUpdate(
+        id,
+        { $set: { ...data, updatedAt: updated_at } },
+        {
+          upsert: true,
+          new: true,
+          setDefaultsOnInsert: true,
+          runValidators: true,
+        },
+      )
+      .exec();
+  }
+
+  async findAll(
+    companyId: string,
+    user: AuthTokenPayload,
+    categoryId?: string,
+    updatedAfter?: number,
+  ) {
+    assertCompanyMembership(user, companyId);
+
+    const filter = buildCompanyScopeFilter(companyId, updatedAfter);
+    if (categoryId) filter.categoryIds = categoryId;
+    return this.productModel.find(filter).exec();
+  }
+
+  async findOne(id: string, user: AuthTokenPayload) {
+    const product = await this.productModel.findById(id).exec();
+    if (!product) throw new NotFoundException(`Product ${id} not found`);
+    assertCompanyMembership(user, product.companyId);
     return product;
   }
 
-  async findAll() {
-    const products = await this.productModel.find().exec();
-    return products;
-  }
+  async update(
+    id: string,
+    updateProductDto: UpdateProductDto,
+    user: AuthTokenPayload,
+  ) {
+    const existing = await this.productModel.findById(id).exec();
+    if (!existing) throw new NotFoundException(`Product ${id} not found`);
+    assertCompanyMembership(user, existing.companyId);
 
-  findOne(id: number) {
-    return `This action returns a #${id} product`;
-  }
+    const { updated_at, ...data } = updateProductDto;
+    const set: Record<string, unknown> = { ...data };
+    if (updated_at !== undefined) set.updatedAt = updated_at;
 
-  update(id: number, updateProductDto: UpdateProductDto) {
-    return `This action updates a #${id} product`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} product`;
+    return this.productModel
+      .findByIdAndUpdate(id, { $set: set }, { new: true, runValidators: true })
+      .exec();
   }
 }

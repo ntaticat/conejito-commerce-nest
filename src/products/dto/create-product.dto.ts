@@ -1,26 +1,70 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsArray,
   IsBoolean,
-  IsInt,
+  IsNumber,
+  IsOptional,
   IsString,
-  IsUrl,
   Min,
   MinLength,
 } from 'class-validator';
 
 export class CreateProductDto {
+  @ApiProperty({ description: 'Id generado por el cliente (uuid v4)' })
+  @IsString()
+  @MinLength(1)
+  id: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  companyId: string;
+
   @ApiProperty()
   @IsString()
   @MinLength(1)
   name: string;
-  @ApiProperty()
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsString()
-  description: string;
+  description?: string | null;
+
   @ApiProperty()
-  @IsInt()
+  @IsNumber()
   @Min(0)
-  stock: number;
+  cost: number;
+
   @ApiProperty()
+  @IsNumber()
+  @Min(0)
+  price: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  taxId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  imgUrl?: string | null;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  categoryIds?: string[];
+
+  // snake_case a propósito: es el nombre exacto que manda
+  // ApiProductDataSource.toBackendProduct() en el frontend hoy — el
+  // frontend manda, el DTO se ajusta a su payload real, no al revés.
+  @ApiProperty({ description: 'Epoch ms generado por el cliente' })
+  @IsNumber()
+  updated_at: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsBoolean()
-  state: boolean;
+  deleted?: boolean;
 }
